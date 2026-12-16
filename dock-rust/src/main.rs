@@ -4,33 +4,24 @@ use gtk4 as gtk;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Sender};
-use std::sync::Arc;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, SyncSender};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
 use gtk::prelude::*;
 use gtk::{
     gdk, glib, Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider,
-    DrawingArea, Entry, EventControllerKey, Label, Orientation, Popover, PositionType, Scale,
-    Switch,
+    DrawingArea, Entry, EventControllerKey, Label, Orientation, Popover, PositionType, Switch,
 };
 
 const APP_ID: &str = "dev.vox.Dock";
 
-const BG1: &str = "#10131f";
-const BG2: &str = "#0b0e18";
-const BORDER: &str = "#3b4468";
-const LINE: &str = "#05060a";
-const PINK: &str = "#ff6ac1";
-const CYAN: &str = "#5de4ff";
 const YELLOW: &str = "#ffd866";
 const GREEN: &str = "#7cf29c";
 const RED: &str = "#ff5d5d";
-const PURPLE: &str = "#b07cff";
-const MUTED: &str = "#7a84a8";
 const WHITE: &str = "#f4f6ff";
 
 const CSS: &str = r#"
@@ -225,23 +216,6 @@ fn fill_box(cr: &gtk::cairo::Context, x: f64, y: f64, w: f64, h: f64, color_name
     let _ = cr.fill();
 }
 
-const MASCOT: [&str; 14] = [
-    "....########....",
-    "..############..",
-    ".##############.",
-    "################",
-    "###..######..###",
-    "###..######..###",
-    "################",
-    "####..####..####",
-    "#####..##..#####",
-    ".##############.",
-    "..############..",
-    "...##..##..##...",
-    "..#.#......#.#..",
-    "..#.#......#.#..",
-];
-
 const MICROPHONE: [&str; 14] = [
     "....####....",
     "...######...",
@@ -317,18 +291,56 @@ fn draw_mascot(cr: &gtk::cairo::Context, w: i32, h: i32, status: &str, tick: u32
     fill_box(cr, cx - 13.0, cy - 13.0, 1.0, 26.0, "#3a3f47");
     fill_box(cr, cx + 12.0, cy - 13.0, 1.0, 26.0, "#3a3f47");
     let inner_color = status_color(status);
-    let size = if status == "recording" && (tick / 3) % 2 == 0 { 10.0 } else { 8.0 };
-    fill_box(cr, cx - size / 2.0, cy - size / 2.0, size, size, inner_color);
-    fill_box(cr, cx - size / 2.0 + 2.0, cy - size / 2.0 + 2.0, size - 4.0, size - 4.0, "#202328");
+    let size = if status == "recording" && (tick / 3).is_multiple_of(2) {
+        10.0
+    } else {
+        8.0
+    };
+    fill_box(
+        cr,
+        cx - size / 2.0,
+        cy - size / 2.0,
+        size,
+        size,
+        inner_color,
+    );
+    fill_box(
+        cr,
+        cx - size / 2.0 + 2.0,
+        cy - size / 2.0 + 2.0,
+        size - 4.0,
+        size - 4.0,
+        "#202328",
+    );
 }
 
-fn draw_bars(cr: &gtk::cairo::Context, _w: i32, h: i32, recording: bool, tick: u32) {
-    if recording {
+#[derive(Clone, Copy)]
+enum RecordingState {
+    Idle,
+    Recording,
+}
+
+fn draw_bars(cr: &gtk::cairo::Context, _w: i32, h: i32, recording: RecordingState, tick: u32) {
+    if matches!(recording, RecordingState::Recording) {
         let wave = 0.5 + 0.5 * (tick as f64 * 0.9).sin();
-        let size = (2.0 + wave * 6.0) as f64;
+        let size = 2.0 + wave * 6.0;
         fill_box(cr, 2.0, h as f64 - size - 4.0, 2.0, size, "#aab2bc");
-        fill_box(cr, 8.0, h as f64 - (8.0 - wave * 4.0) - 4.0, 2.0, 8.0 - wave * 4.0, "#aab2bc");
-        fill_box(cr, 14.0, h as f64 - (4.0 + wave * 5.0) - 4.0, 2.0, 4.0 + wave * 5.0, "#aab2bc");
+        fill_box(
+            cr,
+            8.0,
+            h as f64 - (8.0 - wave * 4.0) - 4.0,
+            2.0,
+            8.0 - wave * 4.0,
+            "#aab2bc",
+        );
+        fill_box(
+            cr,
+            14.0,
+            h as f64 - (4.0 + wave * 5.0) - 4.0,
+            2.0,
+            4.0 + wave * 5.0,
+            "#aab2bc",
+        );
     } else {
         fill_box(cr, 2.0, h as f64 - 6.0, 2.0, 2.0, "#8a929c");
         fill_box(cr, 8.0, h as f64 - 6.0, 2.0, 2.0, "#8a929c");
@@ -346,8 +358,10 @@ fn draw_gear(cr: &gtk::cairo::Context, w: i32, h: i32) {
     let cy = h as f64 / 2.0;
     cr.set_source_rgb(r, g, b);
     for i in 0..8 {
-        cr.save();
-        let _ = cr.translate(cx, cy);
+        if cr.save().is_err() {
+            return;
+        }
+        cr.translate(cx, cy);
         cr.rotate(i as f64 * std::f64::consts::TAU / 8.0);
         cr.rectangle(-1.8, -7.4, 3.6, 3.2);
         let _ = cr.fill();
@@ -361,36 +375,41 @@ fn draw_gear(cr: &gtk::cairo::Context, w: i32, h: i32) {
     let _ = cr.fill();
 }
 
-fn draw_microphone(cr: &gtk::cairo::Context, w: i32, h: i32, recording: bool) {
-    let pattern: &[&str] = if recording { &STOP } else { &MICROPHONE };
+fn draw_microphone(cr: &gtk::cairo::Context, w: i32, h: i32, recording: RecordingState) {
+    let is_recording = matches!(recording, RecordingState::Recording);
+    let pattern: &[&str] = if is_recording { &STOP } else { &MICROPHONE };
     let unit = 2.0;
     let width = 12.0 * unit;
     let height = pattern.len() as f64 * unit;
     let x0 = (w as f64 - width) / 2.0;
     let y0 = (h as f64 - height) / 2.0;
-    let ren = if recording { WHITE } else { "#e6e9ed" };
+    let ren = if is_recording { WHITE } else { "#e6e9ed" };
     for (j, line) in pattern.iter().enumerate() {
         for (i, ch) in line.chars().enumerate() {
             if ch == '#' {
-                fill_box(cr, x0 + i as f64 * unit, y0 + j as f64 * unit, unit, unit, ren);
+                fill_box(
+                    cr,
+                    x0 + i as f64 * unit,
+                    y0 + j as f64 * unit,
+                    unit,
+                    unit,
+                    ren,
+                );
             }
         }
     }
 }
 
 struct Ui {
+    _hold: gtk::gio::ApplicationHoldGuard,
     window: ApplicationWindow,
     entry: Entry,
-    title: Label,
     status: Label,
     result: Label,
     mic: Button,
     mic_area: DrawingArea,
     mascot_area: DrawingArea,
     bars_area: DrawingArea,
-    strip: DrawingArea,
-    gear: Button,
-    gear_area: DrawingArea,
     hints: Label,
     switch_hints: Switch,
     switch_listen: Switch,
@@ -402,13 +421,19 @@ struct Ui {
     busy: bool,
     history: Rc<RefCell<Vec<String>>>,
     history_index: Rc<RefCell<Option<usize>>>,
-    tx: Sender<Msg>,
+    tx: SyncSender<Msg>,
 }
 
 enum Msg {
-    StartDone(Option<String>),
-    FinishDone { text: String, error: Option<String> },
-    AskDone { rc: i32, out: String, err: String },
+    Start(Option<String>),
+    Finish { text: String, error: Option<String> },
+    Ask { rc: i32, out: String, err: String },
+}
+
+fn send_ui_message(tx: &SyncSender<Msg>, message: Msg) {
+    if tx.send(message).is_err() {
+        eprintln!("vox-dock: UI message channel is closed");
+    }
 }
 
 fn pid_path() -> String {
@@ -434,10 +459,17 @@ fn load_settings() -> Settings {
 fn save_settings(a: &Settings) {
     let path = settings_path();
     if let Some(folder) = std::path::Path::new(&path).parent() {
-        let _ = std::fs::create_dir_all(folder);
+        if let Err(error) = std::fs::create_dir_all(folder) {
+            eprintln!("vox-dock: could not create settings directory: {error}");
+        }
     }
-    if let Ok(s) = serde_json::to_string_pretty(a) {
-        let _ = std::fs::write(path, s);
+    match serde_json::to_string_pretty(a) {
+        Ok(s) => {
+            if let Err(error) = std::fs::write(&path, s) {
+                eprintln!("vox-dock: could not save settings: {error}");
+            }
+        }
+        Err(error) => eprintln!("vox-dock: could not serialize settings: {error}"),
     }
 }
 
@@ -485,9 +517,13 @@ fn load_history() -> Vec<String> {
 fn save_history(history: &[String]) {
     let path = history_path();
     if let Some(folder) = path.parent() {
-        let _ = std::fs::create_dir_all(folder);
+        if let Err(error) = std::fs::create_dir_all(folder) {
+            eprintln!("vox-dock: could not create history directory: {error}");
+        }
     }
-    let _ = std::fs::write(&path, history.join("\n"));
+    if let Err(error) = std::fs::write(&path, history.join("\n")) {
+        eprintln!("vox-dock: could not save history: {error}");
+    }
 }
 
 fn remember_request(history: &Rc<RefCell<Vec<String>>>, text: &str) {
@@ -609,9 +645,13 @@ fn start_recording(ui: Rc<RefCell<Ui>>) {
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string())
                 .unwrap_or_else(|| err.trim().to_string());
-            Err(if msg.is_empty() { "Recording did not start".to_string() } else { msg })
+            Err(if msg.is_empty() {
+                "Recording did not start".to_string()
+            } else {
+                msg
+            })
         };
-        let _ = tx.send(Msg::StartDone(result.err()));
+        send_ui_message(&tx, Msg::Start(result.err()));
     });
 }
 
@@ -666,7 +706,11 @@ fn finish_recording(ui: Rc<RefCell<Ui>>) {
             .to_string();
         let error = if ok && !text.is_empty() {
             None
-        } else if let Some(e) = j.as_ref().and_then(|v| v.get("error")).and_then(|v| v.as_str()) {
+        } else if let Some(e) = j
+            .as_ref()
+            .and_then(|v| v.get("error"))
+            .and_then(|v| v.as_str())
+        {
             Some(e.to_string())
         } else if rc == 4 {
             Some("No speech detected".to_string())
@@ -675,7 +719,7 @@ fn finish_recording(ui: Rc<RefCell<Ui>>) {
         } else {
             Some("No speech detected".to_string())
         };
-        let _ = tx.send(Msg::FinishDone { text, error });
+        send_ui_message(&tx, Msg::Finish { text, error });
     });
 }
 
@@ -697,13 +741,13 @@ fn gonder(ui: Rc<RefCell<Ui>>, text: String) {
     }
     thread::spawn(move || {
         let (rc, out, err) = run_vox(&["ask", "--json", "--", &text]);
-        let _ = tx.send(Msg::AskDone { rc, out, err });
+        send_ui_message(&tx, Msg::Ask { rc, out, err });
     });
 }
 
 fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
     match msg {
-        Msg::StartDone(result) => {
+        Msg::Start(result) => {
             let mut u = ui.borrow_mut();
             match result {
                 Some(h) => {
@@ -718,7 +762,7 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                 }
             }
         }
-        Msg::FinishDone { text, error } => {
+        Msg::Finish { text, error } => {
             {
                 let mut u = ui.borrow_mut();
                 u.busy = false;
@@ -742,7 +786,7 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                 }
             }
         }
-        Msg::AskDone { rc, out, err } => {
+        Msg::Ask { rc, out, err } => {
             {
                 let mut u = ui.borrow_mut();
                 u.busy = false;
@@ -763,7 +807,10 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                             let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(true);
                             let mut pieces = Vec::new();
                             for step in steps {
-                                let name = step.get("action").and_then(|x| x.as_str()).unwrap_or("none");
+                                let name = step
+                                    .get("action")
+                                    .and_then(|x| x.as_str())
+                                    .unwrap_or("none");
                                 let mut piece = name.to_string();
                                 if let Some(args) = step.get("args").and_then(|x| x.as_object()) {
                                     if !args.is_empty() {
@@ -781,7 +828,8 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                                         piece.push_str(&parts.join(" "));
                                     }
                                 }
-                                let failed = step.get("ok").and_then(|x| x.as_bool()) == Some(false)
+                                let failed = step.get("ok").and_then(|x| x.as_bool())
+                                    == Some(false)
                                     || step.get("error").is_some();
                                 if failed {
                                     piece.push('!');
@@ -822,12 +870,20 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                         format!(" {}", parts.join(" "))
                     };
                     let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(true);
-                    let detail = v.get("output").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+                    let detail = v
+                        .get("output")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_string();
                     if ok {
                         set_status(&u, "Done", "success");
                         let mut line = format!("> {}{}", action, suffix);
                         if !detail.is_empty() {
-                            line.push_str(&format!("  ·  {}", detail.chars().take(80).collect::<String>()));
+                            line.push_str(&format!(
+                                "  ·  {}",
+                                detail.chars().take(80).collect::<String>()
+                            ));
                         }
                         set_result(&u, &line, "success");
                     } else {
@@ -840,7 +896,12 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                             .unwrap_or_default();
                         set_result(
                             &u,
-                            &format!("! {}{}: {}", action, suffix, error_text.chars().take(120).collect::<String>()),
+                            &format!(
+                                "! {}{}: {}",
+                                action,
+                                suffix,
+                                error_text.chars().take(120).collect::<String>()
+                            ),
                             "error",
                         );
                     }
@@ -874,7 +935,7 @@ fn settings_row(label: &str, control: &impl IsA<gtk::Widget>) -> GtkBox {
 }
 
 fn build_ui(app: &Application) {
-    app.hold();
+    let hold = app.hold();
     let provider = CssProvider::new();
     if let Some(display) = gdk::Display::default() {
         provider.load_from_data(CSS);
@@ -937,7 +998,7 @@ fn build_ui(app: &Application) {
 
     let content = GtkBox::new(Orientation::Vertical, 0);
 
-    let (tx, rx) = mpsc::channel::<Msg>();
+    let (tx, rx) = mpsc::sync_channel::<Msg>(32);
 
     let visual = Rc::new(RefCell::new(Visual {
         tick: 0,
@@ -977,7 +1038,12 @@ fn build_ui(app: &Application) {
     let v_e = visual.clone();
     bars_area.set_draw_func(move |_area, cr, w, h| {
         let v = v_e.borrow();
-        draw_bars(cr, w, h, v.recording, v.tick);
+        let state = if v.recording {
+            RecordingState::Recording
+        } else {
+            RecordingState::Idle
+        };
+        draw_bars(cr, w, h, state, v.tick);
     });
 
     let spacer = GtkBox::new(Orientation::Horizontal, 0);
@@ -1023,7 +1089,12 @@ fn build_ui(app: &Application) {
     let v_mic = visual.clone();
     mic_area.set_draw_func(move |_area, cr, w, h| {
         let v = v_mic.borrow();
-        draw_microphone(cr, w, h, v.recording);
+        let state = if v.recording {
+            RecordingState::Recording
+        } else {
+            RecordingState::Idle
+        };
+        draw_microphone(cr, w, h, state);
     });
     mic.set_child(Some(&mic_area));
 
@@ -1094,18 +1165,15 @@ fn build_ui(app: &Application) {
     let history = Rc::new(RefCell::new(load_history()));
     let history_index = Rc::new(RefCell::new(None));
     let ui = Rc::new(RefCell::new(Ui {
+        _hold: hold,
         window: window.clone(),
         entry: input.clone(),
-        title: title.clone(),
         status: status.clone(),
         result: result.clone(),
         mic: mic.clone(),
         mic_area: mic_area.clone(),
         mascot_area: mascot_area.clone(),
         bars_area: bars_area.clone(),
-        strip: strip.clone(),
-        gear: gear.clone(),
-        gear_area: gear_area.clone(),
         hints: hints.clone(),
         switch_hints: switch_hints.clone(),
         switch_listen: switch_listen.clone(),
@@ -1353,12 +1421,18 @@ fn build_ui(app: &Application) {
         });
     }
 
-    let _ = std::fs::write(pid_path(), std::process::id().to_string());
+    if let Err(error) = std::fs::write(pid_path(), std::process::id().to_string()) {
+        eprintln!("vox-dock: could not write pid file: {error}");
+    }
 
     let usr1 = Arc::new(AtomicBool::new(false));
     let term = Arc::new(AtomicBool::new(false));
-    let _ = signal_hook::flag::register(signal_hook::consts::SIGUSR1, usr1.clone());
-    let _ = signal_hook::flag::register(signal_hook::consts::SIGTERM, term.clone());
+    if let Err(error) = signal_hook::flag::register(signal_hook::consts::SIGUSR1, usr1.clone()) {
+        eprintln!("vox-dock: could not register SIGUSR1 handler: {error}");
+    }
+    if let Err(error) = signal_hook::flag::register(signal_hook::consts::SIGTERM, term.clone()) {
+        eprintln!("vox-dock: could not register SIGTERM handler: {error}");
+    }
     {
         let ui_p = ui.clone();
         let app_p = app.clone();
