@@ -1,45 +1,77 @@
-# vox
+<div align="center">
 
-A small desktop-control CLI with a native Rust GTK4 dictation dock.
+<img src="assets/logo.png" alt="Vox" width="860">
 
-The command contract is English and stable: the decision model returns a JSON
-object with an action name and its arguments, and the CLI executes the local
-command configured for that action.
+**One small local model. One JSON action. One validated command.**
+
+Type or speak a request. A 1.1 GB local model chooses a single JSON action; Vox
+validates it and runs the local command configured for that action. No cloud,
+no API keys, no shell strings.
+
+[Why Vox?](#why-vox) · [Install](#install) · [Model](#model-and-dictation-setup) · [Usage](#usage) · [Actions](#actions) · [Dock](#dock) · [Design](#design)
+
+<br>
+
+[![Model](https://img.shields.io/badge/model-Q4__K__M_1.1_GB-ff6ac1?style=flat-square&labelColor=1b2133)](https://huggingface.co/TBnasa123/vox-model)
+[![Hugging Face](https://img.shields.io/badge/huggingface-vox--model-ffd866?style=flat-square&labelColor=1b2133)](https://huggingface.co/TBnasa123/vox-model)
+[![Release](https://img.shields.io/github/v/release/TBnasa/vox?style=flat-square&color=5de4ff&labelColor=1b2133&label=release)](https://github.com/TBnasa/vox/releases)
+[![Rust dock](https://img.shields.io/badge/dock-Rust_GTK4-b07cff?style=flat-square&labelColor=1b2133)](#dock)
+[![License](https://img.shields.io/badge/license-MIT-7cf29c?style=flat-square&labelColor=1b2133)](LICENSE)
+
+</div>
+
+## Why Vox?
+
+Desktop automation usually splits into two bad options: cloud voice assistants
+that want an account and a network connection, or LLM agents that execute
+arbitrary commands. Vox is the small local layer in between.
+
+| Without Vox | With Vox |
+| --- | --- |
+| Voice control means a cloud assistant, an account, and a network round trip. | Local `whisper.cpp` transcription and a local Q4\_K\_M decision model keep requests on the machine. |
+| An LLM shell agent invents commands and runs them with a shell string. | The model returns JSON only. Vox checks the action name, validates parameters, and executes an argv list from a JSON action file. |
+| Each desktop task becomes another hotkey or another script. | One text or voice entry point for volume, media, apps, windows, workspaces, brightness, power, clipboard, timers, notes, and search. |
+| Changing the model breaks the automation around it. | The action contract is stable English JSON and is exported by `vox --list`; adding an action does not retrain the model. |
+| A useful local model is too large for a background utility. | The decision model is 1.1 GB, runs through `llama-server` on demand, and sleeps after 300 seconds idle. |
+| The UI is a terminal wrapper with no place to type or dictate. | A native Rust GTK4 dock sits at the bottom of the screen with text input, voice capture, history, and a plain theme. |
 
 ```json
 {"action": "volume", "args": {"level": 30}}
 ```
 
-The model does not run shell commands. It only chooses an action, and the
+The model does not run shell commands. It only chooses an action; the
 implementation of each action is a JSON file on the local machine.
 
 ## Install
 
-Requirements: Python 3, Rust and Cargo (for the dock).
+Requirements: Linux, Python 3, Rust and Cargo for the dock, and `llama-server`
+for the local decision model (`VOX_MODEL_BIN` can point to a custom binary).
 
 ```sh
 git clone https://github.com/TBnasa/vox.git
 cd vox
 ./install.sh
+vox model install
+vox ask "set volume to 30"
 ```
 
 The default prefix is `~/.local` (XDG standard):
 
-- `~/.local/bin/vox`        command launcher
-- `~/.local/share/vox/vox`  CLI script
-- `~/.local/share/vox/vox-dock`  native dock binary
-- `~/.local/share/vox/actions/`  default action definitions
-- `~/.local/share/vox/scripts/`  helper scripts
+- `~/.local/bin/vox` command launcher
+- `~/.local/share/vox/vox` CLI script
+- `~/.local/share/vox/vox-dock` native dock binary
+- `~/.local/share/vox/actions/` default action definitions
+- `~/.local/share/vox/scripts/` helper scripts
 
 Use `./install.sh --prefix /usr/local` for a system-wide installation. The
-installer copies application files only; it never removes runtime data.
-Remove the application files with `./uninstall.sh` (configuration and model
-data are kept). The installer copies `scripts/install-model.sh`; it does not
-download the model automatically.
+installer copies application files only; it never removes runtime data. Remove
+the application files with `./uninstall.sh` (configuration and model data are
+kept). The installer copies `scripts/install-model.sh`; it does not download the
+model automatically.
 
 ## Model and dictation setup
 
-The decision model runs through a local `llama-server`. Download the Q4_K_M
+The decision model runs through a local `llama-server`. Download the Q4\_K\_M
 model from [TBnasa123/vox-model](https://huggingface.co/TBnasa123/vox-model)
 (about 1.1 GB):
 
@@ -47,9 +79,9 @@ model from [TBnasa123/vox-model](https://huggingface.co/TBnasa123/vox-model)
 vox model install
 ```
 
-`vox model install` runs `scripts/install-model.sh`, verifies the checksum
-and stores the file in the user data directory. `vox model status` shows the
-path, size and server state; `vox model path` prints the path.
+`vox model install` runs `scripts/install-model.sh`, verifies the checksum and
+stores the file in the user data directory. `vox model status` shows the path,
+size and server state; `vox model path` prints the path.
 
 - The GGUF file is stored at
   `~/.local/share/vox/models/LFM3-1.7B-vox-q4_k_m.gguf`, or set
@@ -59,7 +91,7 @@ path, size and server state; `vox model path` prints the path.
 - Make `llama-server` available on `PATH`, or set `VOX_MODEL_BIN`.
 - The CLI starts the server on demand and stops it after 300 seconds idle.
 
-Dictation uses a local whisper.cpp engine and model:
+Dictation uses a local `whisper.cpp` engine and model:
 
 ```sh
 ~/.local/share/vox/scripts/install-whisper.sh
@@ -141,11 +173,12 @@ Machine-specific actions belong in `~/.config/vox/actions/`.
 
 ## Dock
 
+<img src="assets/dock.png" alt="Vox dock" width="860">
+
 The floating dock is a native Rust GTK4 application in `dock-rust/`.
 
 - Frameless card at the bottom of the screen, fixed width 780 pixels.
-- One plain theme, optional backdrop image at
-  `~/.config/vox/backdrop.png`.
+- One plain theme, optional backdrop image at `~/.config/vox/backdrop.png`.
 - Gear button opens the settings popover: Show hints, Listen on open, Large
   input text, Clear history, Reset settings, Hide dock.
 - Settings are stored in `~/.config/vox/settings.json`.
@@ -163,12 +196,10 @@ cargo build --manifest-path dock-rust/Cargo.toml --release
 
 ## Design
 
-The model sees a stable English action contract and accepts requests in
-Turkish or English. Local command choices stay inside action files, and `run`
-uses argv lists instead of shell evaluation. `vox --list` exports the contract
-as JSON, so adding an action does not require
-changing the model.
-
+The model sees a stable English action contract and accepts requests in Turkish
+or English. Local command choices stay inside action files, and `run` uses argv
+lists instead of shell evaluation. `vox --list` exports the contract as JSON,
+so adding an action does not require changing the model.
 
 ## License
 

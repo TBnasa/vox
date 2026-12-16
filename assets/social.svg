@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10131f"/><stop offset="0.55" stop-color="#0b0e18"/><stop offset="1" stop-color="#0a1220"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6ac1"/><stop offset="0.5" stop-color="#b07cff"/><stop offset="1" stop-color="#5de4ff"/>
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6ac1"/><stop offset="1" stop-color="#5de4ff"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff6ac1" stop-opacity="0.28"/><stop offset="1" stop-color="#ff6ac1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5de4ff" stop-opacity="0.26"/><stop offset="1" stop-color="#5de4ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#3b4468" stroke-width="1" opacity="0.38"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)" opacity="0.30"/>
+  <ellipse cx="640" cy="250" rx="480" ry="300" fill="url(#glowA)"/>
+  <ellipse cx="1090" cy="80" rx="430" ry="260" fill="url(#glowB)"/>
+  
+    <g>
+      <circle cx="640" cy="175" r="112" fill="#0c1020" opacity="0.92"/>
+      <circle cx="640" cy="175" r="112" fill="none" stroke="url(#ringGrad)" stroke-width="5"/>
+      <circle cx="640" cy="175" r="96" fill="none" stroke="#2b3556" stroke-width="1.2" opacity="0.8"/>
+      <rect x="537.0" y="158.0" width="14" height="34" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="561.0" y="144.0" width="14" height="62" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="585.0" y="126.0" width="14" height="98" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="609.0" y="106.0" width="14" height="138" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="633.0" y="87.0" width="14" height="176" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="657.0" y="106.0" width="14" height="138" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="681.0" y="126.0" width="14" height="98" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="705.0" y="144.0" width="14" height="62" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="729.0" y="158.0" width="14" height="34" rx="7" fill="url(#barGrad)" opacity="0.96"/>
+      <circle cx="561.6" cy="96.60000000000001" r="6" fill="#ffd866"/>
+      <circle cx="718.4" cy="96.60000000000001" r="6" fill="#5de4ff"/>
+      <path d="M 615.36 262.36 L 640 233.24 L 664.64 262.36" fill="none" stroke="#f4f7ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    </g>
+  <g text-anchor="middle" font-family="DejaVu Sans, Noto Sans, sans-serif">
+    <text x="640" y="410" fill="#f4f7ff" font-size="168" font-weight="700" letter-spacing="4">VOX</text>
+  </g>
+  <g text-anchor="middle" font-family="Noto Sans Mono, DejaVu Sans Mono, monospace">
+    <text x="640" y="468" fill="#ffd866" font-size="24" letter-spacing="4" font-weight="700">SPEAK. DECIDE. EXECUTE.</text>
+    <text x="640" y="538" fill="#8a94b8" font-size="19" letter-spacing="1.5">LOCAL MODEL  /  JSON ACTIONS  /  RUST GTK4 DOCK</text>
+    <text x="640" y="590" fill="#5de4ff" font-size="20" letter-spacing="1.5">github.com/TBnasa/vox</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="420" viewBox="0 0 1152 420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10131f"/><stop offset="0.55" stop-color="#0b0e18"/><stop offset="1" stop-color="#0a1220"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6ac1"/><stop offset="0.5" stop-color="#b07cff"/><stop offset="1" stop-color="#5de4ff"/>
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6ac1"/><stop offset="1" stop-color="#5de4ff"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff6ac1" stop-opacity="0.30"/><stop offset="1" stop-color="#ff6ac1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5de4ff" stop-opacity="0.26"/><stop offset="1" stop-color="#5de4ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#3b4468" stroke-width="1" opacity="0.34"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="1152" height="420" rx="34" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1150" height="418" rx="33" fill="none" stroke="#2c3658" stroke-width="2"/>
+  <rect x="0" y="0" width="1152" height="420" rx="34" fill="url(#grid)" opacity="0.32"/>
+  <ellipse cx="196" cy="220" rx="300" ry="250" fill="url(#glowA)"/>
+  <ellipse cx="1010" cy="60" rx="350" ry="230" fill="url(#glowB)"/>
+  <g>
+    <circle cx="196" cy="210" r="126" fill="#0c1020" opacity="0.92"/>
+    <circle cx="196" cy="210" r="126" fill="none" stroke="url(#ringGrad)" stroke-width="5"/>
+    <circle cx="196" cy="210" r="110" fill="none" stroke="#2b3556" stroke-width="1.2" opacity="0.8"/>
+    <rect x="97.0" y="193.0" width="14" height="34" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="120.0" y="179.0" width="14" height="62" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="143.0" y="161.0" width="14" height="98" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="166.0" y="141.0" width="14" height="138" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="189.0" y="122.0" width="14" height="176" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="212.0" y="141.0" width="14" height="138" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="235.0" y="161.0" width="14" height="98" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="258.0" y="179.0" width="14" height="62" rx="7" fill="url(#barGrad)" opacity="0.96"/><rect x="281.0" y="193.0" width="14" height="34" rx="7" fill="url(#barGrad)" opacity="0.96"/>
+    <circle cx="107.80000000000001" cy="121.80000000000001" r="6" fill="#7cf29c"/>
+    <circle cx="284.2" cy="121.80000000000001" r="6" fill="#ffd866"/>
+  </g>
+  <rect x="922" y="74" width="156" height="36" rx="18" fill="#101827" stroke="#2c4a5a" stroke-width="1.5"/>
+  <g font-family="Noto Sans Mono, DejaVu Sans Mono, monospace">
+    <text x="1000" y="98" text-anchor="middle" fill="#5de4ff" font-size="14" letter-spacing="2" font-weight="700">OPEN SOURCE</text>
+    <text x="374" y="116" fill="#5de4ff" font-size="20" letter-spacing="6" font-weight="700">LOCAL DESKTOP CONTROL</text>
+    <text x="368" y="272" fill="#f4f7ff" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="196" font-weight="700" letter-spacing="2">VOX</text>
+    <rect x="374" y="296" width="116" height="6" rx="3" fill="#ff6ac1"/>
+    <text x="374" y="354" fill="#ffd866" font-size="25" letter-spacing="3.5" font-weight="700">SPEAK. DECIDE. EXECUTE.</text>
+    <text x="374" y="389" fill="#aeb9db" font-size="18" letter-spacing="1.2" font-weight="500">LOCAL MODEL  /  JSON ACTIONS  /  RUST GTK4 DOCK</text>
+  </g>
+</svg>
