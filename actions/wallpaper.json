@@ -1,0 +1,21 @@
+{
+  "name": "wallpaper",
+  "description": "Changes the desktop wallpaper to an image file",
+  "params": {
+    "path": {
+      "type": "path"
+    }
+  },
+  "run": [
+    [
+      "swww",
+      "img",
+      "{path}"
+    ],
+    [
+      "feh",
+      "--bg-fill",
+      "{path}"
+    ]
+  ]
+}

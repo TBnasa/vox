@@ -1,0 +1,19 @@
+{
+  "name": "volume",
+  "description": "Sets the volume level (0-100)",
+  "params": {
+    "level": {
+      "type": "int",
+      "min": 0,
+      "max": 100
+    }
+  },
+  "run": [
+    [
+      "wpctl",
+      "set-volume",
+      "@DEFAULT_AUDIO_SINK@",
+      "{level}%"
+    ]
+  ]
+}

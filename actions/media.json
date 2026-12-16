@@ -1,0 +1,27 @@
+{
+  "name": "media",
+  "description": "Controls the media player",
+  "params": {
+    "op": {
+      "type": "string",
+      "values": [
+        "toggle",
+        "next",
+        "previous",
+        "play",
+        "pause",
+        "stop"
+      ],
+      "default": "toggle"
+    }
+  },
+  "run": [
+    [
+      "sh",
+      "-c",
+      "case \"$1\" in toggle) playerctl play-pause;; *) playerctl \"$1\";; esac",
+      "_",
+      "{op}"
+    ]
+  ]
+}

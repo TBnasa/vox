@@ -1,0 +1,12 @@
+{
+  "name": "bluetooth-toggle",
+  "description": "Turns Bluetooth on or off",
+  "params": {},
+  "run": [
+    [
+      "rfkill",
+      "toggle",
+      "bluetooth"
+    ]
+  ]
+}

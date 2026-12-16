@@ -1,0 +1,11 @@
+{
+  "name": "shutdown",
+  "description": "Shuts the computer down",
+  "params": {},
+  "run": [
+    [
+      "systemctl",
+      "poweroff"
+    ]
+  ]
+}

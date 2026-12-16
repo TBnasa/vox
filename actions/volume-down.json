@@ -1,0 +1,20 @@
+{
+  "name": "volume-down",
+  "description": "Decreases volume",
+  "params": {
+    "step": {
+      "type": "int",
+      "min": 1,
+      "max": 50,
+      "default": 10
+    }
+  },
+  "run": [
+    [
+      "wpctl",
+      "set-volume",
+      "@DEFAULT_AUDIO_SINK@",
+      "{step}%-"
+    ]
+  ]
+}

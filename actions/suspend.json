@@ -1,0 +1,11 @@
+{
+  "name": "suspend",
+  "description": "Suspends the computer",
+  "params": {},
+  "run": [
+    [
+      "systemctl",
+      "suspend"
+    ]
+  ]
+}

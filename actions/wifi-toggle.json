@@ -1,0 +1,13 @@
+{
+  "name": "wifi-toggle",
+  "description": "Turns WiFi on or off",
+  "params": {},
+  "run": [
+    [
+      "nmcli",
+      "radio",
+      "wifi",
+      "toggle"
+    ]
+  ]
+}

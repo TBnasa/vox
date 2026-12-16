@@ -1,0 +1,12 @@
+{
+  "name": "screenshot-full",
+  "description": "Takes a screenshot of the whole screen",
+  "params": {},
+  "run": [
+    [
+      "sh",
+      "-c",
+      "grim - | wl-copy"
+    ]
+  ]
+}

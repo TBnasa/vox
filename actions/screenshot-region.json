@@ -1,0 +1,12 @@
+{
+  "name": "screenshot-region",
+  "description": "Takes a screenshot of the selected region",
+  "params": {},
+  "run": [
+    [
+      "sh",
+      "-c",
+      "grim -g \"$(slurp)\" - | wl-copy"
+    ]
+  ]
+}

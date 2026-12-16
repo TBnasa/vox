@@ -1,0 +1,10 @@
+{
+  "name": "clipboard-paste",
+  "description": "Pastes the clipboard text",
+  "params": {},
+  "run": [
+    [
+      "wl-paste"
+    ]
+  ]
+}

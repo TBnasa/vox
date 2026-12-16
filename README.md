@@ -1,0 +1,153 @@
+# vox
+
+A small desktop-control CLI with a native Rust GTK4 dictation dock.
+
+The command contract is English and stable: the decision model returns a JSON
+object with an action name and its arguments, and the CLI executes the local
+command configured for that action.
+
+```json
+{"action": "volume", "args": {"level": 30}}
+```
+
+The model does not run shell commands. It only chooses an action, and the
+implementation of each action is a JSON file on the local machine.
+
+## Install
+
+Requirements: Python 3, Rust and Cargo (for the dock).
+
+```sh
+git clone https://github.com/TBnasa/vox.git
+cd vox
+./install.sh
+```
+
+The default prefix is `~/.local` (XDG standard):
+
+- `~/.local/bin/vox`        command launcher
+- `~/.local/share/vox/vox`  CLI script
+- `~/.local/share/vox/vox-dock`  native dock binary
+- `~/.local/share/vox/actions/`  default action definitions
+- `~/.local/share/vox/scripts/`  helper scripts
+
+Use `./install.sh --prefix /usr/local` for a system-wide installation. The
+installer copies application files only; it never removes runtime data.
+Remove the application files with `./uninstall.sh` (configuration and model
+data are kept).
+
+## Model and dictation setup
+
+The decision model runs through a local `llama-server`:
+
+- Put the GGUF file at `~/.local/share/vox/models/LFM3-1.7B-vox-bf16.gguf`, or
+  set `VOX_MODEL_GGUF` to its path.
+- Make `llama-server` available on `PATH`, or set `VOX_MODEL_BIN`.
+- The CLI starts the server on demand and stops it after 300 seconds idle.
+
+Dictation uses a local whisper.cpp engine and model:
+
+```sh
+~/.local/share/vox/scripts/install-whisper.sh
+```
+
+Assets are installed under `~/.local/share/vox/whisper/` (engine source,
+binary and model). Override the paths with `VOX_STT_BIN`, `VOX_STT_MODEL`,
+`VOX_STT_LANG`, `VOX_STT_RMS` and `VOX_STT_SOURCE`.
+
+## Usage
+
+```sh
+vox --list                             list actions as JSON
+vox help                               list actions and parameters
+vox --doctor                           check action runners and speech assets
+vox volume 30                          run an action
+vox volume --level=30                  named parameter
+vox volume 30 --dry-run                print the command without running it
+vox call '{"action":"lock"}'           run a JSON decision
+vox ask "set volume to 30"             ask the model and run the action
+vox ask --json "set volume to 30"      machine-readable output
+vox listen start                       start recording
+vox listen stop --json                 stop and transcribe
+vox listen cancel                      cancel recording
+vox listen status                      show recording state
+vox dock                               open or toggle the dictation dock
+```
+
+`vox browse` accepts a URL or a search phrase. Bare domains become `https://`,
+local addresses such as `localhost:3000` become `http://`, and other text is
+sent to a web search. Only `http` and `https` URLs are accepted.
+
+`vox open` accepts an `app` name and an optional `count` (1 to 10).
+
+### Multiple commands
+
+Several commands in one request are split on `.`, `;`, `!`, `?`, sequence
+words such as `then` or `after that`, and `and` when both sides contain an
+action word. Each part is sent to the model and executed in order.
+
+```sh
+vox ask --dry-run --json "Turn the theme dark and mute the volume. Then open YouTube."
+vox ask --dry-run --json "set brightness to 40 and open 2 terminals"
+```
+
+Multi-part JSON output has `action: "multi"` and a `steps` array. Each step
+contains `text`, `action`, `args`, `command`, `rc`, and `output` or `error`.
+A failing step makes the overall `ok` false, and later steps still run.
+
+## Actions
+
+An action is a JSON file in `actions/`. User files in
+`~/.config/vox/actions/` override repository actions with the same name.
+
+```json
+{
+  "name": "volume",
+  "description": "Sets the volume level (0-100)",
+  "params": {"level": {"type": "int", "min": 0, "max": 100}},
+  "run": [["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "{level}%"]]
+}
+```
+
+- `params`: `int`, `string`, `path`, `url`, `bool`; supports `min`, `max`,
+  `values`, `default` and `required`.
+- `run`: tried in order; the first applicable entry runs. `exec` is an argv
+  list, never a shell string. An object may include `if`, `exec` and `repeat`.
+- `if`: `command:<name>`, `env:KEY=VAL`, `file:<path>`. `check` gates an action
+  by a parameter, for example `"check": "command:{app}"`.
+- `{repo}` expands to the application directory; `{name}` expands to a
+  parameter value.
+- `--dry-run` prints the command for the selected runner.
+
+The repository ships portable actions based on common command-line tools.
+Machine-specific actions belong in `~/.config/vox/actions/`.
+
+## Dock
+
+The floating dock is a native Rust GTK4 application in `dock-rust/`.
+
+- Frameless card at the bottom of the screen, fixed width 780 pixels.
+- One plain theme, optional backdrop image at
+  `~/.config/vox/backdrop.png`.
+- Gear button opens the settings popover: Show hints, Listen on open, Large
+  input text, Reset settings, Hide dock.
+- Settings are stored in `~/.config/vox/settings.json`.
+- Typing and pressing Enter sends a request; an empty Enter starts recording.
+- One instance only: `$XDG_RUNTIME_DIR/vox-dock.pid`.
+- Window class: `dev.vox.Dock`.
+
+Build from source:
+
+```sh
+cargo build --manifest-path dock-rust/Cargo.toml --release
+```
+
+## Design
+
+The model sees a stable English action contract. Local command choices stay
+inside action files, and `run` uses argv lists instead of shell evaluation.
+`vox --list` exports the contract as JSON, so adding an action does not require changing the model.
+
+## License
+
+MIT

@@ -1,0 +1,11 @@
+{
+  "name": "lock",
+  "description": "Locks the screen",
+  "params": {},
+  "run": [
+    [
+      "loginctl",
+      "lock-session"
+    ]
+  ]
+}

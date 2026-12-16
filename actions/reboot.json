@@ -1,0 +1,11 @@
+{
+  "name": "reboot",
+  "description": "Reboots the computer",
+  "params": {},
+  "run": [
+    [
+      "systemctl",
+      "reboot"
+    ]
+  ]
+}

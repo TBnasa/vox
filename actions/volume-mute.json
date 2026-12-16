@@ -1,0 +1,13 @@
+{
+  "name": "volume-mute",
+  "description": "Mutes or unmutes the volume",
+  "params": {},
+  "run": [
+    [
+      "wpctl",
+      "set-mute",
+      "@DEFAULT_AUDIO_SINK@",
+      "toggle"
+    ]
+  ]
+}

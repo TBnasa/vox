@@ -1,0 +1,26 @@
+{
+  "name": "open",
+  "description": "Opens an application; with count, opens that many windows",
+  "params": {
+    "app": {
+      "type": "string"
+    },
+    "count": {
+      "type": "int",
+      "min": 1,
+      "max": 10,
+      "default": 1
+    }
+  },
+  "check": "command:{app}",
+  "run": [
+    {
+      "exec": [
+        "setsid",
+        "-f",
+        "{app}"
+      ],
+      "repeat": "{count}"
+    }
+  ]
+}

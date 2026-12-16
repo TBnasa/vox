@@ -1,0 +1,3 @@
+# GitHub language statistics: count only the Rust dock application.
+* linguist-documentation
+dock-rust/src/*.rs -linguist-documentation linguist-language=Rust
