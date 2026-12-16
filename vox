@@ -29,7 +29,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 APP_DIR = os.path.dirname(os.path.realpath(__file__))
 DATA_DIR = os.environ.get(
     "VOX_DATA_DIR",
@@ -47,9 +47,24 @@ RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 ACTION_DIRS = [os.path.join(APP_DIR, "actions"), os.path.join(CONFIG_DIR, "actions")]
 
 MODEL_URL = os.environ.get("VOX_MODEL_URL", "http://127.0.0.1:8089/v1")
-MODEL_GGUF = os.environ.get(
-    "VOX_MODEL_GGUF", os.path.join(DATA_DIR, "models", "LFM3-1.7B-vox-bf16.gguf")
+MODEL_NAMES = (
+    "LFM3-1.7B-vox-q4_k_m.gguf",
+    "LFM3-1.7B-vox-Q4_K_M.gguf",
+    "LFM3-1.7B-vox-Q4_K_M-imat.gguf",
+    "LFM3-1.7B-vox-bf16.gguf",
 )
+
+
+def _default_model():
+    models = os.path.join(DATA_DIR, "models")
+    for model_name in MODEL_NAMES:
+        candidate = os.path.join(models, model_name)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(models, MODEL_NAMES[0])
+
+
+MODEL_GGUF = os.environ.get("VOX_MODEL_GGUF") or _default_model()
 MODEL_BIN = (
     os.environ.get("VOX_MODEL_BIN")
     or shutil.which("llama-server")
@@ -79,9 +94,9 @@ STT_HALLUCINATIONS = {
     "amara.org",
 }
 SYSTEM_PROMPT = (
-    "You are a desktop control assistant. Map the user request to a JSON action: "
-    '{"action":"<name>","args":{...}}. If no action matches, return {"action":"none"}. '
-    "The user may write in any language; infer intent. Return only JSON."
+    "You are a desktop control assistant. Convert the user's Turkish or English request "
+    'into a JSON action: {"action":"<name>","args":{...}}. If no action matches: '
+    '{"action":"none"}. Only JSON.'
 )
 
 
@@ -215,10 +230,10 @@ def repeat_count(action, args):
     return 1
 
 
-def select_run(action, args):
+def select_run(action, args, verify_check=True):
     """Return the first run line applicable on this machine."""
     check = action.get("check")
-    if check and not condition_ok(check, args):
+    if verify_check and check and not condition_ok(check, args):
         return None, f"required command not found: {expand(check, args)}"
     for line in run_lines(action):
         if condition_ok(line["if"], args):
@@ -270,12 +285,17 @@ def doctor(actions):
         sample = {}
         for key, spec in action.get("params", {}).items():
             sample[key] = spec.get("default", 1 if spec.get("type") == "int" else f"<{key}>")
-        command, error = select_run(action, dict(sample))
+        command, error = select_run(action, dict(sample), verify_check=False)
         if error:
             print(f"MISS  {name:20s} {error}")
         else:
             print(f"OK    {name:20s} {' '.join(command)[:90]}")
-    for name, path in (("whisper-cli", STT_BIN), ("whisper-model", STT_MODEL)):
+    for name, path in (
+        ("model-gguf", MODEL_GGUF),
+        ("llama-server", MODEL_BIN),
+        ("whisper-cli", STT_BIN),
+        ("whisper-model", STT_MODEL),
+    ):
         print(f"{'OK   ' if os.path.exists(path) else 'MISS '} {name:20s} {path}")
 
 
@@ -932,10 +952,12 @@ def main(argv):
         return open_dock()
     name = argv[0]
     if name not in actions:
-        similar = [key for key in actions if key.startswith(name[:3])]
+        import difflib
+
+        similar = difflib.get_close_matches(name, sorted(actions), n=3, cutoff=0.45)
         print(f"error: unknown action: {name}", file=sys.stderr)
         if similar:
-            print(f"maybe: {', '.join(sorted(similar))}", file=sys.stderr)
+            print(f"maybe: {', '.join(similar)}", file=sys.stderr)
         return 2
     args = {}
     order = list(actions[name].get("params", {}).keys())

@@ -400,6 +400,8 @@ struct Ui {
     visual: Rc<RefCell<Visual>>,
     recording: bool,
     busy: bool,
+    history: Rc<RefCell<Vec<String>>>,
+    history_index: Rc<RefCell<Option<usize>>>,
     tx: Sender<Msg>,
 }
 
@@ -450,6 +452,59 @@ fn backdrop_path() -> Option<PathBuf> {
     } else {
         None
     }
+}
+
+fn cache_dir() -> PathBuf {
+    let base = std::env::var("XDG_CACHE_HOME").unwrap_or_else(|_| {
+        let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+        format!("{}/.cache", home)
+    });
+    PathBuf::from(base).join("vox")
+}
+
+fn history_path() -> PathBuf {
+    cache_dir().join("history.txt")
+}
+
+fn load_history() -> Vec<String> {
+    let mut items: Vec<String> = std::fs::read_to_string(history_path())
+        .map(|text| {
+            text.lines()
+                .map(|line| line.trim().to_string())
+                .filter(|line| !line.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    if items.len() > 50 {
+        let overflow = items.len() - 50;
+        items.drain(0..overflow);
+    }
+    items
+}
+
+fn save_history(history: &[String]) {
+    let path = history_path();
+    if let Some(folder) = path.parent() {
+        let _ = std::fs::create_dir_all(folder);
+    }
+    let _ = std::fs::write(&path, history.join("\n"));
+}
+
+fn remember_request(history: &Rc<RefCell<Vec<String>>>, text: &str) {
+    let clean = text.replace(['\n', '\r'], " ").trim().to_string();
+    if clean.is_empty() {
+        return;
+    }
+    let mut items = history.borrow_mut();
+    if items.last().map(|last| last == &clean).unwrap_or(false) {
+        return;
+    }
+    items.push(clean);
+    if items.len() > 50 {
+        let overflow = items.len() - 50;
+        items.drain(0..overflow);
+    }
+    save_history(&items);
 }
 
 fn parse_json(stdout: &str) -> Option<serde_json::Value> {
@@ -630,6 +685,8 @@ fn gonder(ui: Rc<RefCell<Ui>>, text: String) {
         if u.busy {
             return;
         }
+        remember_request(&u.history, &text);
+        *u.history_index.borrow_mut() = None;
         u.busy = true;
         u.entry.set_sensitive(false);
         u.tx.clone()
@@ -701,6 +758,47 @@ fn handle_msg(ui: Rc<RefCell<Ui>>, msg: Msg) {
                         return;
                     }
                     let action = v.get("action").and_then(|x| x.as_str()).unwrap_or("none");
+                    if action == "multi" {
+                        if let Some(steps) = v.get("steps").and_then(|x| x.as_array()) {
+                            let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(true);
+                            let mut pieces = Vec::new();
+                            for step in steps {
+                                let name = step.get("action").and_then(|x| x.as_str()).unwrap_or("none");
+                                let mut piece = name.to_string();
+                                if let Some(args) = step.get("args").and_then(|x| x.as_object()) {
+                                    if !args.is_empty() {
+                                        let parts: Vec<String> = args
+                                            .iter()
+                                            .map(|(k, val)| {
+                                                let s = match val {
+                                                    serde_json::Value::String(text) => text.clone(),
+                                                    other => other.to_string(),
+                                                };
+                                                format!("{}={}", k, s)
+                                            })
+                                            .collect();
+                                        piece.push(' ');
+                                        piece.push_str(&parts.join(" "));
+                                    }
+                                }
+                                let failed = step.get("ok").and_then(|x| x.as_bool()) == Some(false)
+                                    || step.get("error").is_some();
+                                if failed {
+                                    piece.push('!');
+                                }
+                                pieces.push(piece);
+                            }
+                            let line = format!("> multi: {}", pieces.join(" -> "));
+                            if ok {
+                                set_status(&u, "Done", "success");
+                                set_result(&u, &line, "success");
+                            } else {
+                                set_status(&u, "Action failed", "error");
+                                set_result(&u, &line, "error");
+                            }
+                            return;
+                        }
+                    }
                     if action == "none" || action.is_empty() {
                         set_status(&u, "Ready", "ready");
                         set_result(&u, "> no matching action for this", "");
@@ -884,7 +982,7 @@ fn build_ui(app: &Application) {
 
     let spacer = GtkBox::new(Orientation::Horizontal, 0);
     spacer.set_hexpand(true);
-    let hints = Label::new(Some("ENTER: SEND  ESC: CLOSE"));
+    let hints = Label::new(Some("ENTER: SEND  ↑↓: HISTORY  ESC: CLOSE"));
     hints.add_css_class("hints");
     hints.set_visible(settings.hints);
 
@@ -978,6 +1076,9 @@ fn build_ui(app: &Application) {
     divider.add_css_class("settings-divider");
     panel.append(&divider);
 
+    let clear_history_button = Button::with_label("Clear history");
+    clear_history_button.add_css_class("settings-button");
+    panel.append(&clear_history_button);
     let reset_button = Button::with_label("Reset settings");
     reset_button.add_css_class("settings-button");
     panel.append(&reset_button);
@@ -990,6 +1091,8 @@ fn build_ui(app: &Application) {
     panel.append(&footer_label);
     popover.set_child(Some(&panel));
 
+    let history = Rc::new(RefCell::new(load_history()));
+    let history_index = Rc::new(RefCell::new(None));
     let ui = Rc::new(RefCell::new(Ui {
         window: window.clone(),
         entry: input.clone(),
@@ -1012,6 +1115,8 @@ fn build_ui(app: &Application) {
         visual: visual.clone(),
         recording: false,
         busy: false,
+        history: history.clone(),
+        history_index: history_index.clone(),
         tx,
     }));
     apply_settings(&ui.borrow());
@@ -1052,6 +1157,17 @@ fn build_ui(app: &Application) {
             u.settings.large_text = active;
             apply_settings(&u);
             save_settings(&u.settings);
+        });
+    }
+    {
+        let ui_ch = ui.clone();
+        let history_ch = history.clone();
+        clear_history_button.connect_clicked(move |_| {
+            history_ch.borrow_mut().clear();
+            save_history(&[]);
+            let u = ui_ch.borrow();
+            *u.history_index.borrow_mut() = None;
+            set_status(&u, "History cleared", "success");
         });
     }
     {
@@ -1111,6 +1227,55 @@ fn build_ui(app: &Application) {
                 }
             }
         });
+    }
+
+    {
+        let ui_h = ui.clone();
+        let history_keys = EventControllerKey::new();
+        history_keys.connect_key_pressed(move |_controller, key, _code, _status| {
+            if key != gdk::Key::Up && key != gdk::Key::Down {
+                return glib::Propagation::Proceed;
+            }
+            let action = {
+                let u = ui_h.borrow();
+                if u.popover.is_visible() {
+                    return glib::Propagation::Proceed;
+                }
+                let items = u.history.borrow();
+                if items.is_empty() {
+                    return glib::Propagation::Proceed;
+                }
+                let mut index = u.history_index.borrow_mut();
+                if key == gdk::Key::Up {
+                    let next = match *index {
+                        None => items.len().saturating_sub(1),
+                        Some(0) => 0,
+                        Some(i) => i - 1,
+                    };
+                    *index = Some(next);
+                    Some(items[next].clone())
+                } else {
+                    match *index {
+                        None => None,
+                        Some(i) if i + 1 < items.len() => {
+                            *index = Some(i + 1);
+                            Some(items[i + 1].clone())
+                        }
+                        Some(_) => {
+                            *index = None;
+                            Some(String::new())
+                        }
+                    }
+                }
+            };
+            if let Some(text) = action {
+                let u = ui_h.borrow();
+                u.entry.set_text(&text);
+                u.entry.set_position(-1);
+            }
+            glib::Propagation::Stop
+        });
+        input.add_controller(history_keys);
     }
 
     {

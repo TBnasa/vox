@@ -40,8 +40,10 @@ data are kept).
 
 The decision model runs through a local `llama-server`:
 
-- Put the GGUF file at `~/.local/share/vox/models/LFM3-1.7B-vox-bf16.gguf`, or
-  set `VOX_MODEL_GGUF` to its path.
+- Put the GGUF file at `~/.local/share/vox/models/LFM3-1.7B-vox-q4_k_m.gguf`
+  (Q4_K_M, about 1.1 GB), or set `VOX_MODEL_GGUF` to its path. The CLI also
+  finds `LFM3-1.7B-vox-Q4_K_M.gguf`, `LFM3-1.7B-vox-Q4_K_M-imat.gguf` and
+  `LFM3-1.7B-vox-bf16.gguf` when present.
 - Make `llama-server` available on `PATH`, or set `VOX_MODEL_BIN`.
 - The CLI starts the server on demand and stops it after 300 seconds idle.
 
@@ -130,9 +132,11 @@ The floating dock is a native Rust GTK4 application in `dock-rust/`.
 - One plain theme, optional backdrop image at
   `~/.config/vox/backdrop.png`.
 - Gear button opens the settings popover: Show hints, Listen on open, Large
-  input text, Reset settings, Hide dock.
+  input text, Clear history, Reset settings, Hide dock.
 - Settings are stored in `~/.config/vox/settings.json`.
 - Typing and pressing Enter sends a request; an empty Enter starts recording.
+- Up and Down recall recent requests from `~/.cache/vox/history.txt` (last 50).
+- Multi-step decisions show their action chain in the result line.
 - One instance only: `$XDG_RUNTIME_DIR/vox-dock.pid`.
 - Window class: `dev.vox.Dock`.
 
@@ -144,9 +148,12 @@ cargo build --manifest-path dock-rust/Cargo.toml --release
 
 ## Design
 
-The model sees a stable English action contract. Local command choices stay
-inside action files, and `run` uses argv lists instead of shell evaluation.
-`vox --list` exports the contract as JSON, so adding an action does not require changing the model.
+The model sees a stable English action contract and accepts requests in
+Turkish or English. Local command choices stay inside action files, and `run`
+uses argv lists instead of shell evaluation. `vox --list` exports the contract
+as JSON, so adding an action does not require
+changing the model.
+
 
 ## License
 
