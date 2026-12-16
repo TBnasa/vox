@@ -44,10 +44,12 @@ model from [TBnasa123/vox-model](https://huggingface.co/TBnasa123/vox-model)
 (about 1.1 GB):
 
 ```sh
-./scripts/install-model.sh
+vox model install
 ```
 
-After installation use `~/.local/share/vox/scripts/install-model.sh`.
+`vox model install` runs `scripts/install-model.sh`, verifies the checksum
+and stores the file in the user data directory. `vox model status` shows the
+path, size and server state; `vox model path` prints the path.
 
 - The GGUF file is stored at
   `~/.local/share/vox/models/LFM3-1.7B-vox-q4_k_m.gguf`, or set
@@ -84,6 +86,9 @@ vox listen stop --json                 stop and transcribe
 vox listen cancel                      cancel recording
 vox listen status                      show recording state
 vox dock                               open or toggle the dictation dock
+vox model status                       show model and server status
+vox model install                      download the Q4_K_M model
+vox model path                         print the model path
 ```
 
 `vox browse` accepts a URL or a search phrase. Bare domains become `https://`,
