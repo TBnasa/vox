@@ -44,8 +44,8 @@ implementation of each action is a JSON file on the local machine.
 
 ## Install
 
-Requirements: Linux, Python 3, Rust and Cargo for the dock, and `llama-server`
-for the local decision model (`VOX_MODEL_BIN` can point to a custom binary).
+Requirements: Linux, Rust and Cargo for building, and `llama-server` for the
+local decision model (`VOX_MODEL_BIN` can point to a custom binary).
 
 ```sh
 git clone https://github.com/TBnasa/vox.git
@@ -58,7 +58,7 @@ vox ask "set volume to 30"
 The default prefix is `~/.local` (XDG standard):
 
 - `~/.local/bin/vox` command launcher
-- `~/.local/share/vox/vox` CLI script
+- `~/.local/share/vox/vox` native Rust CLI binary
 - `~/.local/share/vox/vox-dock` native dock binary
 - `~/.local/share/vox/actions/` default action definitions
 - `~/.local/share/vox/scripts/` helper scripts

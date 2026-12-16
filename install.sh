@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vox: install the CLI and the Rust dock into a standard prefix.
+# vox: install the Rust CLI and dock into a standard prefix.
 set -euo pipefail
 
 PREFIX="${PREFIX:-$HOME/.local}"
@@ -30,20 +30,19 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$PREFIX/share/vox"
 BIN_DIR="$PREFIX/bin"
 
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "error: python3 is required" >&2
-  exit 1
-fi
 if ! command -v cargo >/dev/null 2>&1; then
-  echo "error: cargo is required to build the dock" >&2
+  echo "error: cargo is required to build vox and vox-dock" >&2
   exit 1
 fi
+
+echo "Building vox CLI..."
+cargo build --release --manifest-path "$ROOT/vox-cli/Cargo.toml"
 
 echo "Building vox-dock..."
 cargo build --release --manifest-path "$ROOT/dock-rust/Cargo.toml"
 
 install -d "$APP_DIR/actions" "$APP_DIR/scripts" "$BIN_DIR"
-install -m 0755 "$ROOT/vox" "$APP_DIR/vox"
+install -m 0755 "$ROOT/vox-cli/target/release/vox" "$APP_DIR/vox"
 install -m 0755 "$ROOT/dock-rust/target/release/vox-dock" "$APP_DIR/vox-dock"
 install -m 0644 "$ROOT/actions/"*.json "$APP_DIR/actions/"
 install -m 0755 "$ROOT/scripts/install-whisper.sh" "$APP_DIR/scripts/install-whisper.sh"

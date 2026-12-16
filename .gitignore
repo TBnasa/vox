@@ -1,7 +1,3 @@
-__pycache__/
-*.pyc
-*.pyo
-.venv/
-venv/
 *.log
-dock-rust/target/
+/dock-rust/target/
+/vox-cli/target/
