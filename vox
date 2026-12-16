@@ -29,7 +29,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 APP_DIR = os.path.dirname(os.path.realpath(__file__))
 DATA_DIR = os.environ.get(
     "VOX_DATA_DIR",
@@ -373,7 +373,10 @@ def model_server():
     if not os.path.exists(MODEL_BIN):
         return False, f"llama-server not found: {MODEL_BIN}"
     if not os.path.exists(MODEL_GGUF):
-        return False, f"model GGUF not found: {MODEL_GGUF}"
+        return False, (
+            f"model GGUF not found: {MODEL_GGUF} "
+            "(run scripts/install-model.sh or set VOX_MODEL_GGUF)"
+        )
     sock = socket.socket()
     try:
         sock.settimeout(0.5)

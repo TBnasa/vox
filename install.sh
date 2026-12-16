@@ -47,6 +47,7 @@ install -m 0755 "$ROOT/vox" "$APP_DIR/vox"
 install -m 0755 "$ROOT/dock-rust/target/release/vox-dock" "$APP_DIR/vox-dock"
 install -m 0644 "$ROOT/actions/"*.json "$APP_DIR/actions/"
 install -m 0755 "$ROOT/scripts/install-whisper.sh" "$APP_DIR/scripts/install-whisper.sh"
+install -m 0755 "$ROOT/scripts/install-model.sh" "$APP_DIR/scripts/install-model.sh"
 install -m 0644 "$ROOT/README.md" "$APP_DIR/README.md"
 ln -sfn "$APP_DIR/vox" "$BIN_DIR/vox"
 
@@ -55,4 +56,5 @@ echo "Command: $BIN_DIR/vox"
 if ! printf '%s' ":$PATH:" | grep -q ":$BIN_DIR:"; then
   echo "Note: add $BIN_DIR to PATH."
 fi
+echo "Decision model setup: $APP_DIR/scripts/install-model.sh"
 echo "Optional speech setup: $APP_DIR/scripts/install-whisper.sh"

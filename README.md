@@ -34,15 +34,25 @@ The default prefix is `~/.local` (XDG standard):
 Use `./install.sh --prefix /usr/local` for a system-wide installation. The
 installer copies application files only; it never removes runtime data.
 Remove the application files with `./uninstall.sh` (configuration and model
-data are kept).
+data are kept). The installer copies `scripts/install-model.sh`; it does not
+download the model automatically.
 
 ## Model and dictation setup
 
-The decision model runs through a local `llama-server`:
+The decision model runs through a local `llama-server`. Download the Q4_K_M
+model from [TBnasa123/vox-model](https://huggingface.co/TBnasa123/vox-model)
+(about 1.1 GB):
 
-- Put the GGUF file at `~/.local/share/vox/models/LFM3-1.7B-vox-q4_k_m.gguf`
-  (Q4_K_M, about 1.1 GB), or set `VOX_MODEL_GGUF` to its path. The CLI also
-  finds `LFM3-1.7B-vox-Q4_K_M.gguf`, `LFM3-1.7B-vox-Q4_K_M-imat.gguf` and
+```sh
+./scripts/install-model.sh
+```
+
+After installation use `~/.local/share/vox/scripts/install-model.sh`.
+
+- The GGUF file is stored at
+  `~/.local/share/vox/models/LFM3-1.7B-vox-q4_k_m.gguf`, or set
+  `VOX_MODEL_GGUF` to a custom path. The CLI also finds
+  `LFM3-1.7B-vox-Q4_K_M.gguf`, `LFM3-1.7B-vox-Q4_K_M-imat.gguf` and
   `LFM3-1.7B-vox-bf16.gguf` when present.
 - Make `llama-server` available on `PATH`, or set `VOX_MODEL_BIN`.
 - The CLI starts the server on demand and stops it after 300 seconds idle.
